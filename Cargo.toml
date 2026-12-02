@@ -16,7 +16,7 @@ vapours = "=0.3.0"
 vapoursynth4-rs = "=0.5.1"
 
 [dev-dependencies]
-approx = "=0.5.1"
+approx = "=0.7.0"
 criterion = { version = "=0.8.2", features = ["html_reports"] }
 
 [[bench]]
