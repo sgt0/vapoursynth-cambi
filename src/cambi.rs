@@ -4,7 +4,7 @@ use std::{
 };
 
 use num_traits::{One, clamp};
-use vapoursynth4_rs::frame::VideoFrame;
+use vapoursynth4_rs::frame::VideoFrameMut;
 
 use crate::luminance::{Eotf, LumaRange, get_luminance};
 
@@ -141,7 +141,7 @@ where
   }
 }
 
-fn decimate(image: &mut VideoFrame, width: i32, height: i32) {
+fn decimate(image: &mut VideoFrameMut, width: i32, height: i32) {
   let data: *mut u16 = image.plane_mut(0).cast();
   let stride = image.stride(0) >> 1;
   for i in 0..height as isize {
@@ -173,7 +173,7 @@ where
   min3(a, b, c)
 }
 
-fn filter_mode(image: &mut VideoFrame, width: i32, height: i32, buffer: &mut [u16]) {
+fn filter_mode(image: &mut VideoFrameMut, width: i32, height: i32, buffer: &mut [u16]) {
   let data: *mut u16 = image.plane_mut(0).cast();
   let stride = image.stride(0) >> 1;
   let mut curr_line = 0;
@@ -245,8 +245,8 @@ fn get_mask_index(input_width: u32, input_height: u32, filter_size: u16) -> u16 
 }
 
 fn get_spatial_mask_for_index(
-  image: &VideoFrame,
-  mask: &mut VideoFrame,
+  image: &VideoFrameMut,
+  mask: &mut VideoFrameMut,
   derivative_buffer: &mut [u16],
   mask_index: u16,
   filter_size: u16,
@@ -349,7 +349,13 @@ fn get_spatial_mask_for_index(
   }
 }
 
-fn get_spatial_mask(image: &VideoFrame, mask: &mut VideoFrame, derivative_buffer: &mut [u16], width: i32, height: i32) {
+fn get_spatial_mask(
+  image: &VideoFrameMut,
+  mask: &mut VideoFrameMut,
+  derivative_buffer: &mut [u16],
+  width: i32,
+  height: i32,
+) {
   let mask_index = get_mask_index(width as u32, height as u32, MASK_FILTER_SIZE);
   get_spatial_mask_for_index(
     image,
@@ -573,8 +579,8 @@ fn calculate_c_values_row(
 
 #[rustfmt::skip]
 fn calculate_c_values(
-  pic: &VideoFrame,
-  mask: &VideoFrame,
+  pic: &VideoFrameMut,
+  mask: &VideoFrameMut,
   window_size: u16,
   num_diffs: u16,
   tvi_for_diff: &[u16],
@@ -725,8 +731,8 @@ pub struct CambiResult {
 }
 
 pub fn cambi_score(
-  image: &mut VideoFrame,
-  mask: &mut VideoFrame,
+  image: &mut VideoFrameMut,
+  mask: &mut VideoFrameMut,
   tvi_for_diff: &[u16],
   params: &CambiParams,
   collect_c_values: bool,
