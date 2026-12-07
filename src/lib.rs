@@ -18,15 +18,15 @@ use cambi::{CambiParams, CambiResult, ContrastArrays, adjust_window_size, cambi_
 use const_str::cstr;
 use luminance::{Eotf, LumaRange};
 use num_traits::FromPrimitive;
-use vapours::{enums::ColorRange, frame::VapoursVideoFrame};
+use vapours::{enums::ColorRange, frame::VapoursVideoFrameMut};
 use vapoursynth4_rs::{
   ColorFamily, SampleType,
   core::CoreRef,
   declare_plugin,
   ffi::VSTransferCharacteristics,
-  frame::{Frame, FrameContext, VideoFrame},
+  frame::{FrameContext, VideoFrame},
   key,
-  map::{AppendMode, KeyStr, MapRef, Value},
+  map::{AppendMode, KeyStr, MapMut, MapRef, Value},
   node::{ActivationReason, Dependencies, Filter, FilterDependency, Node, RequestPattern, VideoNode},
   utils::is_constant_video_format,
 };
@@ -72,9 +72,9 @@ impl Filter for CambiFilter {
 
   fn create(
     input: MapRef<'_>,
-    output: MapRef<'_>,
-    _data: Option<Box<Self::FilterData>>,
-    mut core: CoreRef,
+    mut output: MapMut<'_>,
+    _data: Option<&Self::FilterData>,
+    core: CoreRef,
   ) -> Result<(), Self::Error> {
     let Ok(node) = input.get_video_node(key!(c"clip"), 0) else {
       return Err(cstr!("cambi: failed to get clip."));
@@ -130,7 +130,7 @@ impl Filter for CambiFilter {
     }];
 
     core.create_video_filter(
-      output,
+      &mut output,
       Self::NAME,
       vi,
       Box::new(filter),
@@ -208,7 +208,9 @@ impl Filter for CambiFilter {
           .expect("cambi: should be able to set frame prop.");
 
         if let Some(scales) = scale_c_values {
-          let grays = core.query_video_format(ColorFamily::Gray, SampleType::Float, 32, 0, 0);
+          let grays = core
+            .query_video_format(ColorFamily::Gray, SampleType::Float, 32, 0, 0)
+            .expect("cambi: should be able to query GrayS format.");
           for (i, scale) in scales.into_iter().enumerate() {
             let mut frame = core.new_video_frame(&grays, scale.width, scale.height, Some(&src));
             let stride = frame.stride(0) as usize / size_of::<f32>();
@@ -224,12 +226,16 @@ impl Filter for CambiFilter {
             let name = CString::new(format!("CAMBI_SCALE{i}"))
               .expect("cambi: should be able to create a C-compatible prop name.");
             props
-              .set(KeyStr::from_cstr(&name), Value::VideoFrame(frame), AppendMode::Replace)
+              .set(
+                KeyStr::from_cstr(&name),
+                Value::VideoFrame(frame.freeze()),
+                AppendMode::Replace,
+              )
               .expect("cambi: should be able to set frame prop.");
           }
         }
 
-        return Ok(Some(dst));
+        return Ok(Some(dst.freeze()));
       }
       ActivationReason::Error => {}
     }

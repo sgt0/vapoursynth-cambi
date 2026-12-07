@@ -84,8 +84,8 @@ Summary
 
 ## Build
 
-Rust v1.100.0-nightly and cargo may be used to build the project. Older versions
-will likely work fine but they aren't explicitly supported.
+Rust v1.99.1 and cargo may be used to build the project. Older versions will
+likely work fine but they aren't explicitly supported.
 
 ```bash
 $ git clone https://github.com/sgt0/vapoursynth-cambi.git
